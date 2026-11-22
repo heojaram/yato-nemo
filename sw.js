@@ -1,5 +1,7 @@
-/* 야토 메모 — 오프라인 실행용 서비스 워커 */
-const CACHE = 'yato-memo-v2';
+/* 야토 메모 — 오프라인 실행용 서비스 워커
+   · 화면(HTML) 요청은 network-first: 온라인일 때 항상 최신 index.html을 먼저 받아옵니다.
+   · 아이콘·매니페스트 등 정적 자원은 cache-first로 빠르게, 백그라운드에서 갱신합니다. */
+const CACHE = 'yato-memo-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -30,6 +32,61 @@ self.addEventListener('activate', function (e) {
   );
 });
 
+function isHTMLRequest(req) {
+  if (req.mode === 'navigate') return true;
+  const accept = req.headers.get('accept') || '';
+  return accept.indexOf('text/html') > -1;
+}
+
+function offlineFallback(req, cache) {
+  return (req.mode === 'navigate'
+    ? cache.match('./index.html', { ignoreSearch: true })
+    : Promise.resolve(null)
+  ).then(function (shell) {
+    if (shell) return shell;
+    return new Response('오프라인 상태예요.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    });
+  });
+}
+
+/* 최신 화면 우선: 네트워크 → 실패하면 캐시 */
+async function networkFirst(req) {
+  const cache = await caches.open(CACHE);
+  try {
+    const res = await fetch(req, { cache: 'no-store' });
+    if (res && res.ok) {
+      try { await cache.put(req, res.clone()); } catch (err) { /* 저장 실패해도 화면은 최신으로 */ }
+      return res;
+    }
+    const hit = await cache.match(req, { ignoreSearch: true });
+    return hit || res;
+  } catch (err) {
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    return offlineFallback(req, cache);
+  }
+}
+
+/* 정적 자원: 캐시 우선 + 백그라운드 갱신 */
+async function cacheFirst(req) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(req, { ignoreSearch: true });
+  const net = fetch(req).then(function (res) {
+    if (res && res.ok) {
+      cache.put(req, res.clone()).catch(function () {});
+    }
+    return res;
+  }).catch(function () { return null; });
+
+  if (hit) return hit;
+
+  const res = await net;
+  if (res) return res;
+  return offlineFallback(req, cache);
+}
+
 self.addEventListener('fetch', function (e) {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -37,24 +94,5 @@ self.addEventListener('fetch', function (e) {
   try { same = new URL(req.url).origin === self.location.origin; } catch (err) { return; }
   if (!same) return;
 
-  e.respondWith((async function () {
-    const cache = await caches.open(CACHE);
-    const hit = await cache.match(req, { ignoreSearch: true });
-    const net = fetch(req).then(function (res) {
-      if (res && res.ok) cache.put(req, res.clone());
-      return res;
-    }).catch(function () { return null; });
-
-    if (hit) { net; return hit; }
-
-    const res = await net;
-    if (res) return res;
-
-    /* 오프라인 + 캐시에 없는 화면 이동은 앱 첫 화면으로 */
-    if (req.mode === 'navigate') {
-      const shell = await cache.match('./index.html', { ignoreSearch: true });
-      if (shell) return shell;
-    }
-    return new Response('오프라인 상태예요.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-  })());
+  e.respondWith(isHTMLRequest(req) ? networkFirst(req) : cacheFirst(req));
 });
