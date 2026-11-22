@@ -1,5 +1,5 @@
 /* 야토 메모 — 오프라인 실행용 서비스 워커 */
-const CACHE = 'yato-memo-v1';
+const CACHE = 'yato-memo-v2';
 const ASSETS = [
   './',
   './index.html',

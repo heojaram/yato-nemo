@@ -367,10 +367,16 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 
   const RE_URL = /https?:\/\/[^\s<>"']+/i;
   const RE_DOMAIN = /\b((?:[a-z0-9][a-z0-9-]*\.)+(?:com|net|kr|me|ly|io|shop|app|store|co\.kr|or\.kr|go\.kr)(?:\.kr)?)(?:\/[^\s<>"']*)?/i;
+  /* 시간·날짜가 들어간 메모는 '할 일'로 본다: 3시 / 오후 2시 / 10시 반 / 저녁 7시 30분 / 14:30 / 12월 1일 / 12/1 */
+  const RE_TIME_KO = /(?:오전|오후|새벽|아침|점심|저녁|밤)?\s*\d{1,2}\s*시(?!간)(?:\s*\d{1,2}\s*분|\s*반)?/;
+  const RE_TIME_COLON = /(?:^|\s)\d{1,2}:\d{2}(?:\s|$)/;
+  const RE_DATE_KO = /\d{1,2}\s*월\s*\d{1,2}\s*일/;
+  const RE_DATE_SLASH = /(?:^|\s)\d{1,2}\/\d{1,2}(?:\s|$)/;
   const KW = {
     link: ['사야','사야지','구매','구입','쿠팡','올영','올리브영','최저가','가격','할인','쿠폰','특가','장바구니','배송','주문','세일','무신사','쇼핑','비교','결제','입금','링크','스토어','공구'],
     todo: ['해야','하기','쓰기','만들기','올리기','찍기','챙기기','예약','신청','리뷰','마감','내일','모레','체크','준비','문의','전화','보내기','제출','까지','확인','정리','찾기','받기','예약하기','등록','납부','약속'],
-    idea: ['릴스','쇼츠','유튜브','블로그','촬영','아이디어','훅','대본','기획','컨텐츠','콘텐츠','카드뉴스','인스타','틱톡','편집','시리즈','브랜드','컨셉','포스팅']
+    idea: ['릴스','쇼츠','유튜브','블로그','촬영','아이디어','훅','대본','기획','컨텐츠','콘텐츠','카드뉴스','인스타','틱톡','편집','시리즈','브랜드','컨셉','포스팅'],
+    when: ['오늘','이번주','이번 주','다음주','다음 주','주말','월요일','화요일','수요일','목요일','금요일','토요일','일요일']
   };
   /* 촬영/릴스처럼 겹치는 말은 '할 일'을 우선한다(브리프 순서: 링크 → 할 일 → 아이디어). */
 
@@ -391,11 +397,16 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     return out.filter((v, i, a) => a.indexOf(v) === i);
   }
 
+  function hasWhen(t) {
+    return RE_TIME_KO.test(t) || RE_TIME_COLON.test(t) || RE_DATE_KO.test(t) ||
+      RE_DATE_SLASH.test(t) || includesAny(t, KW.when);
+  }
+
   function classify(text) {
     const t = String(text);
     if (RE_URL.test(t) || includesAny(t, KW.link)) return 'link';
     if (RE_DOMAIN.test(t)) return 'link';
-    if (includesAny(t, KW.todo)) return 'todo';
+    if (includesAny(t, KW.todo) || hasWhen(t)) return 'todo';
     if (includesAny(t, KW.idea)) return 'idea';
     return 'memo';
   }
