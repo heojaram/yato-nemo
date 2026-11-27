@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#FFF8FA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="야토 트립">
+<title>야토 트립</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  :root{
+    --bg:#FFF8FA;
+    --panel:#FFFFFF;
+    --ink:#2D2428;
+    --ink2:#5F4E55;
+    --muted:#8F7E85;
+    --faint:#B49DA7;
+    --line:#F2DCE3;
+    --line2:#EBCFD9;
+    --accent:#E56B93;
+    --accent-deep:#C24E76;
+    --tint:#FCEAF0;
+    --tint2:#F9E2EA;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(45,32,38,.05), 0 2px 10px rgba(45,32,38,.04);
+    --ease:cubic-bezier(.22,1,.36,1);
+  }
+  body{
+    background:#EFE3E8;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,'Pretendard','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic','Segoe UI',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+    text-rendering:optimizeLegibility;overflow:hidden;-webkit-tap-highlight-color:transparent;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  input,textarea{font:inherit;color:inherit}
+  .app{position:relative;display:flex;flex-direction:column;max-width:520px;margin:0 auto;
+    height:100vh;height:100dvh;background:var(--bg);overflow:hidden;
+    box-shadow:0 0 0 1px rgba(45,32,38,.05), 0 20px 80px rgba(45,32,38,.10)}
+
+  /* ── 헤더 ───────────────────────────── */
+  .hd{flex:none;padding:calc(env(safe-area-inset-top) + 14px) 18px 10px;background:var(--bg)}
+  .hd-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .hd h1{margin:0;font-size:20px;font-weight:750;letter-spacing:-.045em;line-height:1.2;display:flex;align-items:center;gap:6px}
+  .hd h1 .won{font-size:15px;filter:saturate(.9)}
+  .hd .sub{margin-top:3px;font-size:12px;color:var(--muted);font-weight:550;letter-spacing:-.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(70vw,330px)}
+  .icon-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);flex:none;margin:-3px -6px 0 0}
+  .icon-btn:active{background:rgba(45,32,38,.06)}
+  .icon-btn svg{width:21px;height:21px}
+
+  /* ── 스크롤 영역 ────────────────────── */
+  .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:2px 14px 18px;-webkit-overflow-scrolling:touch}
+  .scroll::-webkit-scrollbar{width:0}
+
+  /* ── 대시보드 ───────────────────────── */
+  .dash{background:linear-gradient(180deg,#FFFFFF 0%,#FFFBFC 100%);border:1px solid var(--line);border-radius:var(--radius);
+    padding:13px 15px 11px;box-shadow:var(--shadow)}
+  .dash-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .lbl{font-size:11.5px;font-weight:700;color:var(--faint);letter-spacing:-.01em}
+  .big{margin-top:2px;font-size:27px;font-weight:780;letter-spacing:-.055em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .jpybadge{flex:none;text-align:right;margin-top:1px}
+  .jpybadge .k{font-size:10.5px;color:var(--faint);font-weight:650}
+  .jpybadge .v{font-size:13px;font-weight:700;color:var(--ink2);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+  .dg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+  .dg{background:#FEF9FB;border:1px solid #F7E6EC;border-radius:10px;padding:7px 10px}
+  .dg .k{font-size:10.5px;font-weight:650;color:var(--muted);letter-spacing:-.01em}
+  .dg .v{font-size:13.5px;font-weight:720;margin-top:2px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+
+  .mrow{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+  .mchip2{display:inline-flex;align-items:center;gap:5px;background:#FDF7F9;border:1px solid var(--line);border-radius:999px;
+    padding:5px 9px;font-size:11px;color:var(--ink2);font-weight:600;letter-spacing:-.015em}
+  .mchip2 b{font-weight:720;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .mchip2 .d{width:6px;height:6px;border-radius:50%;flex:none}
+  .d.cash{background:#C9A227}.d.card{background:#8A92C6}.d.pay{background:#7F9B8F}
+
+  /* ── 환율 ───────────────────────────── */
+  .fx{display:flex;align-items:center;gap:6px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line2)}
+  .fxcell{display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:#fff;border:1px solid var(--line2);
+    border-radius:10px;padding:6px 9px;min-width:0;flex:1}
+  .fxcell:active{background:#FFF3F7}
+  .fxcell .k{font-size:10px;color:var(--faint);font-weight:650;letter-spacing:-.01em}
+  .fxcell .v{font-size:12.5px;font-weight:720;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fxbtn{flex:none;border:1px solid var(--line2);background:#fff;border-radius:10px;padding:8px 10px;font-size:11.5px;
+    font-weight:680;color:#A24A6C;letter-spacing:-.01em;white-space:nowrap}
+  .fxbtn:active{background:var(--tint)}
+  .fxbtn[disabled]{opacity:.55}
+  .fxnote{margin-top:6px;font-size:10.5px;color:var(--faint);letter-spacing:-.01em;display:flex;gap:5px;align-items:center}
+  .fxnote .up{color:#B56483;font-weight:650}
+
+  /* ── 면세 한도 ──────────────────────── */
+  .limit{margin-top:9px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:12px 15px 11px;box-shadow:var(--shadow)}
+  .lh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .lh .k{font-size:11.5px;font-weight:700;color:var(--faint);letter-spacing:-.01em}
+  .lh .pct{font-size:12px;font-weight:760;color:var(--accent-deep);font-variant-numeric:tabular-nums}
+  .lh .pct.over{color:#B23A56}
+  .lamt{margin-top:3px;font-size:16.5px;font-weight:760;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .lamt i{font-style:normal;font-size:12px;font-weight:600;color:var(--faint);letter-spacing:-.01em}
+  .bar{height:7px;border-radius:99px;background:#F7E7ED;overflow:hidden;margin-top:8px;position:relative}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#F3A7C0,#E56B93);transition:width .45s var(--ease)}
+  .bar.over i{background:linear-gradient(90deg,#E56B93,#B23A56)}
+  .lf{margin-top:7px;font-size:11px;color:var(--muted);letter-spacing:-.01em;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .lf .sp{flex:1}
+  .lf .tax{color:#B23A56;font-weight:680}
+
+  /* ── 필터 ───────────────────────────── */
+  .filterbar{display:flex;gap:6px;overflow-x:auto;padding:11px 2px 0;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%)}
+  .filterbar::-webkit-scrollbar{display:none}
+  .fchip{flex:none;height:31px;padding:0 11px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--ink2);
+    font-size:12.5px;font-weight:660;letter-spacing:-.025em;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;transition:background .16s,color .16s,border-color .16s,transform .1s}
+  .fchip:active{transform:scale(.96)}
+  .fchip .n{font-size:10.5px;color:var(--faint);font-weight:680}
+  .fchip[aria-selected="true"]{background:var(--accent-deep);border-color:var(--accent-deep);color:#fff}
+  .fchip[aria-selected="true"] .n{color:rgba(255,255,255,.75)}
+  .fsum{display:flex;justify-content:space-between;align-items:center;padding:9px 4px 2px;font-size:11px;color:var(--faint);font-weight:600;letter-spacing:-.01em}
+  .fsum b{color:var(--ink2);font-weight:720;font-variant-numeric:tabular-nums}
+
+  /* ── 목록 ───────────────────────────── */
+  .ghead{display:flex;align-items:center;gap:6px;margin:13px 4px 7px;font-size:11px;font-weight:680;color:var(--faint);letter-spacing:-.01em}
+  .ghead .preflag{background:var(--tint2);color:#9A5571;border-radius:5px;padding:2px 6px;font-size:10px;font-weight:720}
+  .ghead .gd{color:var(--ink2);font-weight:700}
+  .ghead .gdnum{color:var(--faint)}
+  .ghead .ln{flex:1;height:1px;background:var(--line)}
+  .ghead .sm{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}
+
+  .item{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:13px;
+    padding:10px 12px;margin-bottom:7px;box-shadow:var(--shadow);animation:pop .24s var(--ease);transition:background .14s}
+  .item:active{background:#FFFAFC}
+  @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .ico{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;background:#FDF3F7;line-height:1}
+  .ico[data-cat="식비"]{background:#FDF1F4}
+  .ico[data-cat="쇼핑"]{background:#F6F1FB}
+  .ico[data-cat="교통"]{background:#EFF4F9}
+  .ico[data-cat="병원"]{background:#FBEFEF}
+  .ico[data-cat="숙박"]{background:#F2F6F1}
+  .ico[data-cat="기타"]{background:#F7F3F5}
+  .ib{flex:1;min-width:0}
+  .ib .t{font-size:14px;font-weight:650;letter-spacing:-.025em;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ib .m{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:10.5px;color:var(--faint);letter-spacing:-.01em;white-space:nowrap;overflow:hidden}
+  .ib .m .tg{background:var(--tint);color:#8A5567;border-radius:4px;padding:1.5px 5px;font-weight:680}
+  .ib .m .df{background:#EEF4F0;color:#5C7A6B;border-radius:4px;padding:1.5px 5px;font-weight:680}
+  .ib .m .dot{width:3px;height:3px;border-radius:50%;background:var(--faint);flex:none}
+  .ia{flex:none;text-align:right;max-width:44%}
+  .ia b{display:block;font-size:14px;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ia span{display:block;font-size:10.5px;color:var(--faint);margin-top:1px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+  .empty{padding:34px 16px;text-align:center;color:var(--faint);font-size:12.5px;line-height:1.7;letter-spacing:-.02em}
+  .empty b{display:block;color:var(--ink2);font-size:13.5px;font-weight:700;margin-bottom:5px}
+  .empty code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-family:inherit;color:#A24A6C;font-weight:650}
+  .foot{margin:16px 4px 0;font-size:10.5px;color:var(--faint);line-height:1.7;letter-spacing:-.01em;text-align:center}
+
+  /* ── 입력 바 ────────────────────────── */
+  .composer{flex:none;background:linear-gradient(180deg,rgba(255,248,250,.6),var(--bg) 38%);
+    padding:8px 14px calc(env(safe-area-inset-bottom) + 10px)}
+  .ibar{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line2);border-radius:14px;
+    padding:5px 5px 5px 6px;box-shadow:0 2px 10px rgba(194,78,118,.06)}
+  .mchip{flex:none;height:34px;padding:0 10px;border-radius:10px;background:var(--tint);border:1px solid #F4D6E1;
+    font-size:12px;font-weight:720;color:#A24A6C;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:4px}
+  .mchip:active{background:var(--tint2)}
+  .mchip .d{width:6px;height:6px;border-radius:50%}
+  .ibar input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:15.5px;letter-spacing:-.02em;padding:0 2px;-webkit-appearance:none;appearance:none}
+  .ibar input::placeholder{color:#C4AEB7}
+  .send{flex:none;width:38px;height:38px;border-radius:11px;background:var(--accent);display:grid;place-items:center;color:#fff;
+    box-shadow:0 2px 8px rgba(229,107,147,.32);transition:transform .1s,background .15s}
+  .send:active{transform:scale(.94);background:var(--accent-deep)}
+  .send svg{width:19px;height:19px}
+  .chint{margin:7px 3px 0;font-size:10.5px;color:var(--faint);letter-spacing:-.015em;display:flex;gap:5px;align-items:center;justify-content:center}
+  .chint b{color:var(--muted);font-weight:650}
+
+  /* ── 시트 ───────────────────────────── */
+  .veil{position:fixed;inset:0;background:rgba(45,32,38,.28);opacity:0;pointer-events:none;transition:opacity .22s;z-index:40;backdrop-filter:blur(1.5px)}
+  .veil.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:520px;margin:0 auto;background:var(--bg);
+    border-radius:22px 22px 0 0;box-shadow:0 -8px 40px rgba(45,32,38,.16);transform:translateY(102%);transition:transform .3s var(--ease);
+    max-height:90vh;max-height:90dvh;display:flex;flex-direction:column;visibility:hidden}
+  .sheet.on{transform:translateY(0);visibility:visible}
+  .sh-h{flex:none;padding:16px 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .sh-h h2{margin:0;font-size:16px;font-weight:760;letter-spacing:-.04em}
+  .sh-h .x{width:32px;height:32px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+  .sh-h .x svg{width:14px;height:14px}
+  .sh-b{flex:1;min-height:0;overflow-y:auto;padding:0 16px 8px}
+  .sh-f{flex:none;padding:10px 16px calc(env(safe-area-inset-bottom) + 14px);background:var(--bg);border-top:1px solid var(--line);display:flex;gap:8px}
+  .grab{width:38px;height:4px;border-radius:99px;background:var(--line2);margin:8px auto 0}
+
+  .frow{margin-bottom:12px}
+  .frow > .lab{font-size:11px;font-weight:700;color:var(--faint);letter-spacing:-.01em;margin:0 2px 6px}
+  .finput{width:100%;height:43px;border:1px solid var(--line2);border-radius:11px;background:#fff;padding:0 12px;
+    font-size:15px;letter-spacing:-.02em;outline:0;-webkit-appearance:none;appearance:none}
+  .finput:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(229,107,147,.12)}
+  .finput[type="date"]{font-variant-numeric:tabular-nums}
+  .seg{display:flex;gap:5px;background:#FDF4F7;border:1px solid var(--line);border-radius:11px;padding:3px}
+  .seg button{flex:1;height:35px;border-radius:8px;font-size:12.5px;font-weight:680;color:var(--muted);letter-spacing:-.02em;transition:background .15s,color .15s}
+  .seg button[aria-pressed="true"]{background:#fff;color:var(--accent-deep);box-shadow:0 1px 4px rgba(45,32,38,.08)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--line2);background:#fff;color:var(--ink2);
+    font-size:12.5px;font-weight:650;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:4px}
+  .chips button[aria-pressed="true"]{background:var(--tint);border-color:#F0BFD0;color:#A24A6C;font-weight:720}
+  .amtrow{display:flex;gap:7px}
+  .amtrow .finput{flex:1;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+  .amtrow .seg{flex:none;width:132px}
+  .amtrow .seg button{height:37px;font-size:12px}
+
+  .switchrow{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line2);border-radius:12px;padding:12px 13px}
+  .switchrow .txt{flex:1;min-width:0}
+  .switchrow .txt b{display:block;font-size:13px;font-weight:690;letter-spacing:-.02em}
+  .switchrow .txt span{display:block;font-size:10.5px;color:var(--faint);margin-top:2px;letter-spacing:-.01em;line-height:1.5}
+  .sw{flex:none;width:46px;height:27px;border-radius:99px;background:#EDDDE4;position:relative;transition:background .18s}
+  .sw i{position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.16);transition:transform .2s var(--ease)}
+  .sw[aria-checked="true"]{background:var(--accent)}
+  .sw[aria-checked="true"] i{transform:translateX(19px)}
+
+  .btn{height:46px;border-radius:12px;font-size:14.5px;font-weight:730;letter-spacing:-.03em;display:grid;place-items:center;flex:1}
+  .btn.primary{background:var(--accent-deep);color:#fff;box-shadow:0 3px 12px rgba(194,78,118,.22)}
+  .btn.primary:active{background:#AD4269}
+  .btn.ghost{flex:none;width:88px;background:#fff;border:1px solid var(--line2);color:#A24A6C}
+  .btn.ghost:active{background:var(--tint)}
+  .btn.danger{background:#fff;border:1px solid #F2C6D2;color:#B23A56}
+  .btn.danger:active{background:#FDF0F3}
+
+  /* 메뉴 */
+  .menu{padding:4px 0 0}
+  .mrow2{display:flex;align-items:center;gap:11px;width:100%;padding:13px 4px;border-bottom:1px solid var(--line);text-align:left}
+  .mrow2:last-child{border-bottom:0}
+  .mrow2 .mi{flex:none;width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:15px}
+  .mrow2 .mt{flex:1;min-width:0}
+  .mrow2 .mt b{display:block;font-size:13.5px;font-weight:680;letter-spacing:-.025em}
+  .mrow2 .mt span{display:block;font-size:10.5px;color:var(--faint);margin-top:1px;letter-spacing:-.01em}
+  .mrow2 .ar{color:var(--faint);flex:none}
+  .mrow2 .ar svg{width:15px;height:15px}
+  .mrow2:active{background:#FFF6F9}
+
+  textarea.farea{width:100%;min-height:120px;border:1px solid var(--line2);border-radius:12px;background:#fff;padding:10px 12px;
+    font-size:11.5px;line-height:1.6;letter-spacing:-.01em;outline:0;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  textarea.farea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(229,107,147,.12)}
+
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translate(-50%,14px);
+    background:rgba(45,36,40,.94);color:#fff;border-radius:12px;padding:10px 14px;font-size:12.5px;font-weight:600;
+    letter-spacing:-.02em;z-index:80;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s var(--ease);
+    max-width:calc(100vw - 40px);display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+  .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .toast .undo{color:#FFC3D7;font-weight:750;flex:none;padding:2px 2px}
+  .toast .tx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div style="min-width:0">
+        <h1>야토 트립 <span class="won">💴</span></h1>
+        <div class="sub" id="tripTitle">여행 가계부</div>
+      </div>
+      <button class="icon-btn" id="menuBtn" aria-label="더보기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="scroll" id="scroll">
+    <section class="dash" aria-label="요약">
+      <div class="dash-top">
+        <div style="min-width:0">
+          <div class="lbl">총 지출</div>
+          <div class="big" id="totalKRW">0원</div>
+        </div>
+        <div class="jpybadge">
+          <div class="k">엔화</div>
+          <div class="v" id="totalJPY">0엔</div>
+        </div>
+      </div>
+      <div class="dg2">
+        <div class="dg"><div class="k">여행 전</div><div class="v" id="preKRW">0원</div></div>
+        <div class="dg"><div class="k">현지</div><div class="v" id="localKRW">0원</div></div>
+      </div>
+      <div class="mrow" id="methodRow"></div>
+      <div class="fx">
+        <button class="fxcell" id="fxJpy"><span class="k">100엔</span><span class="v" id="rateJpy">837원</span></button>
+        <button class="fxcell" id="fxUsd"><span class="k">1달러</span><span class="v" id="rateUsd">1,400원</span></button>
+        <button class="fxbtn" id="fxRefresh">환율 조회</button>
+      </div>
+      <div class="fxnote"><span id="fxNote">기본 환율 · 숫자를 탭해 직접 수정</span></div>
+    </section>
+
+    <section class="limit" id="limitCard" aria-label="면세 한도">
+      <div class="lh">
+        <span class="k">면세 한도 $800</span>
+        <span class="pct" id="limitPct">0%</span>
+      </div>
+      <div class="lamt"><span id="dutyUSD">$0</span> <i>/ $800</i></div>
+      <div class="bar" id="limitBar"><i id="limitFill" style="width:0%"></i></div>
+      <div class="lf" id="limitFoot"></div>
+    </section>
+
+    <div class="filterbar" id="filters" role="tablist"></div>
+    <div class="fsum" id="fsum"></div>
+    <div id="groups"></div>
+    <div class="foot">기록은 이 폰에만 저장돼요 (yato.trip.v1)<br>백업은 오른쪽 위 ⋯ 에서</div>
+  </main>
+
+  <div class="composer">
+    <div class="ibar">
+      <button class="mchip" id="methodChip" aria-label="결제수단 전환"><span class="d" id="chipDot"></span><span id="chipLabel">카드</span></button>
+      <input id="entry" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="로손 600엔 현금" enterkeyhint="send" aria-label="한 줄 입력">
+      <button class="send" id="send" aria-label="기록 추가">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+      </button>
+    </div>
+    <div class="chint">금액·결제수단·날짜를 한 줄로 · <b>12/1 라멘 1200엔 현금</b></div>
+  </div>
+</div>
+
+<div class="veil" id="veil"></div>
+
+<!-- 기록 수정 -->
+<section class="sheet" id="editSheet" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sh-h"><h2>기록 수정</h2><button class="x" data-close aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-b">
+    <div class="frow"><div class="lab">내용</div><input class="finput" id="eTitle" type="text" maxlength="80" placeholder="예: 로손"></div>
+    <div class="frow"><div class="lab">금액</div>
+      <div class="amtrow">
+        <input class="finput" id="eAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+        <div class="seg" id="eCur">
+          <button data-v="JPY" aria-pressed="true">엔</button><button data-v="KRW" aria-pressed="false">원</button><button data-v="USD" aria-pressed="false">달러</button>
+        </div>
+      </div>
+    </div>
+    <div class="frow"><div class="lab">분류</div><div class="chips" id="eCat"></div></div>
+    <div class="frow"><div class="lab">결제수단</div><div class="chips" id="eMethod"></div></div>
+    <div class="frow"><div class="lab">날짜</div><input class="finput" id="eDate" type="date"></div>
+    <div class="frow"><div class="lab">구간</div>
+      <div class="seg" id="ePhase"><button data-v="pre" aria-pressed="false">여행 전</button><button data-v="local" aria-pressed="true">현지</button></div>
+    </div>
+    <div class="frow">
+      <div class="switchrow">
+        <div class="txt"><b>면세 한도 포함</b><span>쇼핑·병원은 기본으로 포함돼요. $800 한도 게이지에 더해집니다.</span></div>
+        <button class="sw" id="eDuty" role="switch" aria-checked="false" aria-label="면세 한도 포함"><i></i></button>
+      </div>
+    </div>
+  </div>
+  <div class="sh-f">
+    <button class="btn danger" id="eDelete" style="flex:none;width:86px">삭제</button>
+    <button class="btn primary" id="eSave">저장</button>
+  </div>
+</section>
+
+<!-- 메뉴 -->
+<section class="sheet" id="menuSheet" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sh-h"><h2>더보기</h2><button class="x" data-close aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-b">
+    <div class="menu">
+      <button class="mrow2" id="mTrip"><span class="mi">🧳</span><span class="mt"><b>여행 정보</b><span>제목·기간 바꾸기</span></span><span class="ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
+      <button class="mrow2" id="mCopy"><span class="mi">📋</span><span class="mt"><b>요약 텍스트 복사</b><span>카톡·블로그 정리용</span></span><span class="ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
+      <button class="mrow2" id="mBackup"><span class="mi">💾</span><span class="mt"><b>JSON 백업</b><span>파일로 내려받고 복사해두기</span></span><span class="ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
+      <button class="mrow2" id="mRestore"><span class="mi">♻️</span><span class="mt"><b>JSON 복원</b><span>백업한 내용 불러오기</span></span><span class="ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
+    </div>
+  </div>
+  <div class="sh-f"><span style="font-size:10.5px;color:var(--faint);line-height:1.6;letter-spacing:-.01em">야토 트립 · 기록은 서버로 가지 않고 이 폰에만 저장돼요</span></div>
+</section>
+
+<!-- 여행 정보 -->
+<section class="sheet" id="tripSheet" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sh-h"><h2>여행 정보</h2><button class="x" data-close aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-b">
+    <div class="frow"><div class="lab">여행 제목</div><input class="finput" id="tTitle" type="text" maxlength="80" placeholder="예: 2026 오사카 원정"></div>
+    <div class="frow"><div class="lab">시작일</div><input class="finput" id="tStart" type="date"></div>
+    <div class="frow"><div class="lab">종료일</div><input class="finput" id="tEnd" type="date"></div>
+    <div class="frow"><div class="lab">기간 안 날짜는 '현지', 그 전은 '여행 전'으로 잡혀요.</div></div>
+  </div>
+  <div class="sh-f"><button class="btn ghost" data-close>취소</button><button class="btn primary" id="tSave">저장</button></div>
+</section>
+
+<!-- 환율 수정 -->
+<section class="sheet" id="rateSheet" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sh-h"><h2>환율 직접 수정</h2><button class="x" data-close aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-b">
+    <div class="frow"><div class="lab">100엔 = ? 원</div><input class="finput" id="rJpy" type="text" inputmode="decimal" autocomplete="off" placeholder="837"></div>
+    <div class="frow"><div class="lab">1달러 = ? 원</div><input class="finput" id="rUsd" type="text" inputmode="decimal" autocomplete="off" placeholder="1400"></div>
+    <div class="frow"><div class="lab">바꾸면 총 지출·면세 한도가 바로 다시 계산돼요.</div></div>
+  </div>
+  <div class="sh-f"><button class="btn ghost" id="rDefault">기본값</button><button class="btn primary" id="rSave">저장</button></div>
+</section>
+
+<!-- JSON 복원 -->
+<section class="sheet" id="restoreSheet" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sh-h"><h2>JSON 복원</h2><button class="x" data-close aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-b">
+    <div class="frow"><div class="lab">백업한 JSON을 붙여넣어 주세요</div><textarea class="farea" id="restoreText" placeholder='{"v":1,"items":[...]}'></textarea></div>
+    <div class="frow"><div class="lab">불러오면 지금 기록이 백업 내용으로 바뀌어요.</div></div>
+  </div>
+  <div class="sh-f"><button class="btn ghost" data-close>취소</button><button class="btn primary" id="restoreRun">불러오기</button></div>
+</section>
+
+<div class="toast" id="toast"><span class="tx" id="toastText"></span><button class="undo" id="toastUndo" hidden>되돌리기</button></div>
+
+<script src="core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.YatoTripCore;
+  var KEY = C.STORAGE_KEY;
+  var CAT_ICON = { '식비': '🍜', '쇼핑': '🛍️', '교통': '🚉', '병원': '🏥', '숙박': '🏨', '기타': '💴' };
+  var METHOD_DOT = { card: 'card', cash: 'cash', pay: 'pay' };
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  };
+
+  var state = load();
+  var filter = 'all';
+  var chipMethod = 'card';
+  var editingId = null;
+  var editDuty = false;
+  var editCur = 'JPY';
+
+  /* ── 저장 ─────────────────────────────── */
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var v = C.validateState(JSON.parse(raw));
+        if (v) return v;
+      }
+    } catch (e) { /* 손상된 값은 기본값으로 */ }
+    var def = C.makeDefaultState();
+    save(def);
+    return def;
+  }
+  function save(s) {
+    s = s || state;
+    try { localStorage.setItem(KEY, JSON.stringify(s)); }
+    catch (e) { toast('저장 공간이 부족해 저장하지 못했어요'); }
+  }
+  function trip() { return { start: state.tripStart, end: state.tripEnd }; }
+  function fmtRate(n) {
+    n = Number(n) || 0;
+    return (Math.round(n) === n ? C.comma(n) : n.toFixed(1).replace(/\.0$/, '')) + '원';
+  }
+
+  /* ── 렌더 ─────────────────────────────── */
+  function render() {
+    var s = C.computeSummary(state);
+    $('tripTitle').textContent = state.title || '여행 가계부';
+    $('totalKRW').textContent = C.formatKRW(s.totalKRW);
+    $('totalJPY').textContent = C.formatJPY(s.jpyTotal);
+    $('preKRW').textContent = C.formatKRW(s.preKRW);
+    $('localKRW').textContent = C.formatKRW(s.localKRW);
+    $('methodRow').innerHTML =
+      mchip('cash', '현금', s.cashKRW) + mchip('card', '카드', s.cardKRW) + mchip('pay', '페이', s.payKRW);
+    $('rateJpy').textContent = fmtRate(s.rates.jpy100);
+    $('rateUsd').textContent = fmtRate(s.rates.usd);
+    $('fxNote').innerHTML = state.rateUpdatedAt
+      ? '<span class="up">' + esc(state.rateNote || '실시간 환율') + '</span> · ' + esc(rateStamp(state.rateUpdatedAt))
+      : esc(state.rateNote || '기본 환율') + ' · 숫자를 탭해 직접 수정';
+
+    renderLimit(s);
+    renderFilters(s);
+    renderGroups();
+  }
+  function mchip(kind, label, v) {
+    return '<span class="mchip2"><i class="d ' + kind + '"></i>' + label + ' <b>' + C.formatKRW(v) + '</b></span>';
+  }
+  function rateStamp(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function renderLimit(s) {
+    var over = s.overUSD > 0;
+    $('limitPct').textContent = Math.round(s.limitPct) + '%';
+    $('limitPct').className = 'pct' + (over ? ' over' : '');
+    $('dutyUSD').textContent = C.formatUSD(s.dutyFreeUSD);
+    $('limitFill').style.width = Math.min(100, s.limitPct) + '%';
+    $('limitBar').className = 'bar' + (over ? ' over' : '');
+    var foot = '<span>쇼핑·병원 ' + C.formatKRW(s.dutyFreeKRW) + '</span><span class="sp"></span>';
+    if (over) {
+      foot += '<span class="tax">초과 ' + C.formatUSD(s.overUSD) + ' · 예상세금 약 ' + C.formatKRW(s.taxKRW) + '</span>';
+    } else {
+      foot += '<span>남은 한도 ' + C.formatUSD(s.remainUSD) + '</span>';
+    }
+    $('limitFoot').innerHTML = foot;
+  }
+
+  function renderFilters(s) {
+    var fl = [{ key: 'all', label: '전체', n: s.count }];
+    ['식비', '쇼핑', '교통', '병원', '숙박', '기타'].forEach(function (c) {
+      var n = s.byCategory[c] ? s.byCategory[c].count : 0;
+      if (n > 0) fl.push({ key: c, label: c, n: n });
+    });
+    fl.push({ key: 'pre', label: '여행 전', n: s.preCount });
+    $('filters').innerHTML = fl.map(function (f) {
+      return '<button class="fchip" role="tab" data-f="' + f.key + '" aria-selected="' + (filter === f.key) + '">' +
+        f.label + '<span class="n">' + f.n + '</span></button>';
+    }).join('');
+
+    var list = filtered();
+    var krw = list.reduce(function (a, it) { return a + C.toKRW(it.amount, it.currency, s.rates); }, 0);
+    var name = filter === 'all' ? '전체' : (filter === 'pre' ? '여행 전' : filter);
+    $('fsum').innerHTML = '<span>' + name + ' ' + list.length + '건</span><b>' + C.formatKRW(krw) + '</b>';
+  }
+
+  function filtered() {
+    if (filter === 'all') return state.items;
+    if (filter === 'pre') return state.items.filter(function (i) { return i.phase === 'pre'; });
+    return state.items.filter(function (i) { return i.category === filter; });
+  }
+
+  function renderGroups() {
+    var box = $('groups');
+    var groups = C.groupItems(filtered());
+    if (!groups.length) {
+      box.innerHTML = '<div class="empty"><b>아직 기록이 없어요</b>' +
+        '아래에 <code>로손 600엔 현금</code>처럼<br>한 줄로 적으면 알아서 정리해요</div>';
+      return;
+    }
+    var rates = state.rates;
+    box.innerHTML = groups.map(function (g) {
+      var sum = g.items.reduce(function (a, it) { return a + C.toKRW(it.amount, it.currency, rates); }, 0);
+      var day = g.kind === 'pre' ? 0 : C.tripDayIndex(g.date, trip());
+      var head = '<div class="ghead">' +
+        (g.kind === 'pre' ? '<span class="preflag">여행 전</span>' : '') +
+        '<span class="gd">' + C.dateLabel(g.date) + '</span>' +
+        (day ? '<span class="gdnum">' + day + '일차</span>' : '') +
+        '<span class="ln"></span><span class="sm">' + C.formatKRW(sum) + '</span></div>';
+      return head + g.items.map(itemHTML).join('');
+    }).join('');
+  }
+
+  function itemHTML(it) {
+    var krw = C.toKRW(it.amount, it.currency, state.rates);
+    var sub = it.currency === 'KRW' ? '' : '<span>' + C.formatAmount(it.amount, it.currency) + '</span>';
+    return '<article class="item" data-id="' + esc(it.id) + '" role="button" tabindex="0" aria-label="' + esc(it.title) + ' 수정">' +
+      '<div class="ico" data-cat="' + esc(it.category) + '">' + (CAT_ICON[it.category] || '💴') + '</div>' +
+      '<div class="ib"><div class="t">' + esc(it.title) + '</div>' +
+      '<div class="m"><span class="tg">' + esc(it.category) + '</span>' +
+      '<span>' + C.METHOD_LABEL[it.method] + '</span>' +
+      (C.isDutyFree(it) ? '<span class="df">면세</span>' : '') + '</div></div>' +
+      '<div class="ia"><b>' + C.formatKRW(krw) + '</b>' + sub + '</div></article>';
+  }
+
+  /* ── 추가 ─────────────────────────────── */
+  function addEntry() {
+    var el = $('entry');
+    var text = el.value.trim();
+    if (!text) { el.focus(); return; }
+    var r = C.parseEntry(text, { today: C.todayISO(), trip: trip(), defaultMethod: chipMethod });
+    if (!r.ok) {
+      toast(r.error === 'amount' ? '금액을 못 찾았어요 · 예: 로손 600엔 현금' : '내용을 적어주세요');
+      el.focus();
+      return;
+    }
+    var it = r.item;
+    it.id = C.newId();
+    it.createdAt = new Date().toISOString();
+    state.items.push(it);
+    save();
+    el.value = '';
+    render();
+    var card = document.querySelector('.item[data-id="' + it.id + '"]');
+    if (card) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    var msg = it.title + ' · ' + it.category + ' · ' + C.formatAmount(it.amount, it.currency);
+    toast(msg, function () {
+      state.items = state.items.filter(function (x) { return x.id !== it.id; });
+      save(); render();
+    });
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+  }
+
+  /* ── 수정 시트 ────────────────────────── */
+  function openEdit(id) {
+    var it = state.items.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    editingId = id;
+    $('eTitle').value = it.title;
+    $('eAmount').value = C.comma(it.amount).replace(/,/g, '');
+    if (it.amount % 1 !== 0) $('eAmount').value = String(it.amount);
+    editCur = it.currency;
+    editDuty = C.isDutyFree(it);
+    $('eDate').value = it.date;
+    $('eCat').innerHTML = C.CATEGORIES.map(function (c) {
+      return '<button data-c="' + c + '" aria-pressed="' + (c === it.category) + '">' + (CAT_ICON[c] || '') + ' ' + c + '</button>';
+    }).join('');
+    $('eMethod').innerHTML = C.METHODS.map(function (m) {
+      return '<button data-m="' + m + '" aria-pressed="' + (m === it.method) + '">' + C.METHOD_LABEL[m] + '</button>';
+    }).join('');
+    syncSeg('eCur', editCur);
+    syncSeg('ePhase', it.phase);
+    syncDuty();
+    openSheet('editSheet');
+  }
+
+  function syncSeg(id, v) {
+    Array.prototype.forEach.call($(id).querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v || b.getAttribute('data-c') === v || b.getAttribute('data-m') === v));
+    });
+  }
+  function syncDuty() { $('eDuty').setAttribute('aria-checked', String(editDuty)); }
+
+  function saveEdit() {
+    var it = state.items.filter(function (x) { return x.id === editingId; })[0];
+    if (!it) { closeSheets(); return; }
+    var amount = parseFloat(String($('eAmount').value).replace(/,/g, '')) || 0;
+    var title = $('eTitle').value.trim();
+    var catBtn = $('eCat').querySelector('[aria-pressed="true"]');
+    var mBtn = $('eMethod').querySelector('[aria-pressed="true"]');
+    var phaseBtn = $('ePhase').querySelector('[aria-pressed="true"]');
+    it.title = title || (catBtn ? catBtn.getAttribute('data-c') : it.category);
+    it.amount = amount;
+    it.currency = editCur;
+    it.category = catBtn ? catBtn.getAttribute('data-c') : it.category;
+    it.method = mBtn ? mBtn.getAttribute('data-m') : it.method;
+    it.date = C.isISO($('eDate').value) ? $('eDate').value : it.date;
+    it.phase = phaseBtn ? phaseBtn.getAttribute('data-v') : it.phase;
+    it.dutyFree = editDuty;
+    save(); render(); closeSheets();
+    toast('수정했어요');
+  }
+
+  function deleteEdit() {
+    var it = state.items.filter(function (x) { return x.id === editingId; })[0];
+    if (!it) { closeSheets(); return; }
+    var snapshot = JSON.parse(JSON.stringify(it));
+    state.items = state.items.filter(function (x) { return x.id !== editingId; });
+    save(); render(); closeSheets();
+    toast('삭제했어요 · ' + snapshot.title, function () {
+      state.items.push(snapshot); save(); render();
+    });
+  }
+
+  /* ── 시트 공통 ────────────────────────── */
+  function openSheet(id) {
+    closeSheets(true);
+    $('toast').classList.remove('on');
+    clearTimeout(toastTimer);
+    $('veil').classList.add('on');
+    var el = $(id);
+    el.classList.add('on');
+    el.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSheets(silent) {
+    Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (s) {
+      s.classList.remove('on');
+      s.setAttribute('aria-hidden', 'true');
+    });
+    $('veil').classList.remove('on');
+    document.body.style.overflow = '';
+    if (!silent) editingId = null;
+  }
+
+  /* ── 토스트 ───────────────────────────── */
+  var toastTimer = null, toastUndoFn = null;
+  function toast(msg, undoFn) {
+    var el = $('toast');
+    $('toastText').textContent = msg;
+    toastUndoFn = undoFn || null;
+    $('toastUndo').hidden = !undoFn;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('on'); }, undoFn ? 4600 : 2200);
+  }
+  $('toastUndo').addEventListener('click', function () {
+    if (toastUndoFn) { var f = toastUndoFn; toastUndoFn = null; f(); }
+    $('toast').classList.remove('on');
+  });
+
+  /* ── 복사·백업 ────────────────────────── */
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+  function backupJSON() {
+    var text = JSON.stringify(state, null, 2);
+    var name = 'yato-trip-' + C.todayISO() + '.json';
+    try {
+      var blob = new Blob([text], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+    } catch (e) {}
+    copyText(text).then(function (ok) {
+      toast(ok ? 'JSON 파일 저장 · 클립보드에도 복사했어요' : 'JSON 파일로 저장했어요');
+    });
+  }
+
+  /* ── 환율 조회 ────────────────────────── */
+  function refreshRates() {
+    var btn = $('fxRefresh');
+    btn.disabled = true; btn.textContent = '조회 중…';
+    var done = function (jpy100, usd, note) {
+      state.rates.jpy100 = Math.round(jpy100 * 10) / 10;
+      state.rates.usd = Math.round(usd);
+      state.rateNote = note;
+      state.rateUpdatedAt = new Date().toISOString();
+      save(); render();
+      btn.disabled = false; btn.textContent = '환율 조회';
+      toast('환율을 새로 받았어요');
+    };
+    var fail = function () {
+      btn.disabled = false; btn.textContent = '환율 조회';
+      toast('환율을 못 받았어요 · 잠시 뒤 다시');
+    };
+    fetch('https://open.er-api.com/v6/latest/JPY', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || j.result !== 'success' || !j.rates || !j.rates.KRW) throw new Error('bad');
+        var krwPerJpy = j.rates.KRW;
+        var usdPerJpy = j.rates.USD;
+        var krwPerUsd = usdPerJpy ? krwPerJpy / usdPerJpy : state.rates.usd;
+        done(krwPerJpy * 100, krwPerUsd, '실시간 환율');
+      })
+      .catch(function () {
+        fetch('https://api.frankfurter.dev/v1/latest?base=JPY&symbols=KRW,USD', { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (!j || !j.rates || !j.rates.KRW) throw new Error('bad');
+            done(j.rates.KRW * 100, j.rates.KRW / j.rates.USD, '실시간 환율');
+          })
+          .catch(fail);
+      });
+  }
+
+  /* ── 이벤트 ───────────────────────────── */
+  $('send').addEventListener('click', addEntry);
+  $('entry').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addEntry(); }
+  });
+  $('methodChip').addEventListener('click', function () {
+    var i = C.METHODS.indexOf(chipMethod);
+    chipMethod = C.METHODS[(i + 1) % C.METHODS.length];
+    $('chipLabel').textContent = C.METHOD_LABEL[chipMethod];
+    $('chipDot').className = 'd ' + chipMethod;
+    toast(C.METHOD_LABEL[chipMethod] + '로 기록할게요');
+  });
+
+  $('filters').addEventListener('click', function (e) {
+    var b = e.target.closest('.fchip');
+    if (!b) return;
+    filter = b.getAttribute('data-f');
+    render();
+  });
+
+  $('groups').addEventListener('click', function (e) {
+    var card = e.target.closest('.item');
+    if (card) openEdit(card.getAttribute('data-id'));
+  });
+  $('groups').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var card = e.target.closest('.item');
+    if (card) { e.preventDefault(); openEdit(card.getAttribute('data-id')); }
+  });
+
+  $('eCat').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+    b.setAttribute('aria-pressed', 'true');
+    editDuty = C.defaultDutyFree(b.getAttribute('data-c'));
+    syncDuty();
+  });
+  $('eMethod').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+    b.setAttribute('aria-pressed', 'true');
+  });
+  $('eCur').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    editCur = b.getAttribute('data-v');
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) {
+      x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === editCur));
+    });
+  });
+  $('ePhase').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) {
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+  });
+  $('eDuty').addEventListener('click', function () {
+    editDuty = !editDuty; syncDuty();
+  });
+  $('eSave').addEventListener('click', saveEdit);
+  $('eDelete').addEventListener('click', deleteEdit);
+
+  $('menuBtn').addEventListener('click', function () { openSheet('menuSheet'); });
+  $('fxJpy').addEventListener('click', openRate);
+  $('fxUsd').addEventListener('click', openRate);
+  $('fxRefresh').addEventListener('click', refreshRates);
+
+  function openRate() {
+    $('rJpy').value = String(state.rates.jpy100);
+    $('rUsd').value = String(state.rates.usd);
+    openSheet('rateSheet');
+  }
+  $('rSave').addEventListener('click', function () {
+    var j = parseFloat(String($('rJpy').value).replace(/,/g, ''));
+    var u = parseFloat(String($('rUsd').value).replace(/,/g, ''));
+    if (!(j > 0) || !(u > 0)) { toast('숫자를 확인해 주세요'); return; }
+    state.rates.jpy100 = Math.round(j * 10) / 10;
+    state.rates.usd = Math.round(u);
+    state.rateNote = '직접 입력한 환율';
+    state.rateUpdatedAt = new Date().toISOString();
+    save(); render(); closeSheets();
+    toast('환율을 바꿨어요');
+  });
+  $('rDefault').addEventListener('click', function () {
+    $('rJpy').value = String(C.DEFAULT_RATES.jpy100);
+    $('rUsd').value = String(C.DEFAULT_RATES.usd);
+  });
+
+  $('mTrip').addEventListener('click', function () {
+    $('tTitle').value = state.title || '';
+    $('tStart').value = state.tripStart || '';
+    $('tEnd').value = state.tripEnd || '';
+    openSheet('tripSheet');
+  });
+  $('tSave').addEventListener('click', function () {
+    state.title = $('tTitle').value.trim() || '여행 가계부';
+    var s = $('tStart').value, e = $('tEnd').value;
+    if (C.isISO(s)) state.tripStart = s;
+    if (C.isISO(e)) state.tripEnd = e;
+    save(); render(); closeSheets();
+    toast('여행 정보를 저장했어요');
+  });
+  $('mCopy').addEventListener('click', function () {
+    copyText(C.summaryText(state)).then(function (ok) {
+      toast(ok ? '요약을 복사했어요 · 카톡에 붙여넣기' : '복사가 안 됐어요');
+    });
+  });
+  $('mBackup').addEventListener('click', backupJSON);
+  $('mRestore').addEventListener('click', function () {
+    $('restoreText').value = '';
+    openSheet('restoreSheet');
+  });
+  $('restoreRun').addEventListener('click', function () {
+    var raw = $('restoreText').value.trim();
+    if (!raw) { toast('JSON을 붙여넣어 주세요'); return; }
+    var parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+    var v = C.validateState(parsed);
+    if (!v) { toast('이 JSON은 불러올 수 없어요'); return; }
+    if (state.items.length && !window.confirm('지금 기록 ' + state.items.length + '건이 백업 내용으로 바뀌어요. 불러올까요?')) return;
+    state = v;
+    save(); render(); closeSheets();
+    toast('복원했어요 · ' + v.items.length + '건');
+  });
+
+  $('veil').addEventListener('click', function () { closeSheets(); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) {
+    b.addEventListener('click', function () { closeSheets(); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSheets();
+  });
+
+  /* 화면으로 돌아오면 새 버전 확인 */
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (!navigator.serviceWorker || !navigator.serviceWorker.getRegistration) return;
+    navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.update(); }).catch(function () {});
+  });
+
+  render();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
