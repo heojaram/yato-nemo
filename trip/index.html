@@ -422,6 +422,9 @@
     });
   };
 
+  /* 이 화면이 아는 저장 데이터 버전 (v2: 호텔 시드 결제수단 현금) — load()보다 먼저 확정 */
+  var DATA_VERSION = 2;
+
   var state = load();
   var filter = 'all';
   var chipMethod = 'card';
@@ -430,20 +433,46 @@
   var editCur = 'JPY';
 
   /* ── 저장 ─────────────────────────────── */
+
+  /* 저장분 보정: core.js의 migrate()를 우선 쓰고, 구버전 core.js가 캐시에 남아
+     아직 새로 오지 않은 첫 접속에서도 첫 화면부터 반영되게 하는 같은 규칙의 비상용. */
+  function migrateStored(stored) {
+    if (typeof C.migrate === 'function') return C.migrate(stored);
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored) || !Array.isArray(stored.items)) return stored;
+    var from = Number(stored.v);
+    if (!isFinite(from)) from = 0;
+    if (from >= DATA_VERSION) return stored;
+    var out = {}, k;
+    for (k in stored) if (Object.prototype.hasOwnProperty.call(stored, k)) out[k] = stored[k];
+    out.v = DATA_VERSION;
+    out.items = stored.items.map(function (it) {
+      if (it && typeof it === 'object' && it.id === 'seed-hotel' &&
+          Number(it.amount) === 275049 && it.method === 'card') {
+        var fix = {}, k2;
+        for (k2 in it) if (Object.prototype.hasOwnProperty.call(it, k2)) fix[k2] = it[k2];
+        fix.method = 'cash';
+        return fix;
+      }
+      return it;
+    });
+    return out;
+  }
+
   function load() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
+    if (raw) {
+      try {
         var stored = JSON.parse(raw);
         var before = Number(stored && stored.v) || 0;
-        var v = C.validateState(C.migrate(stored));
+        var v = C.validateState(migrateStored(stored));
         if (v) {
-          /* 저장본이 예전 버전이면 한 번만 보정해 다시 저장 (v2: 호텔 시드 현금) */
-          if (before < C.VERSION) save(v);
+          /* 예전 버전 저장분이면 보정 결과를 한 번 저장해 다시 반복하지 않는다 */
+          if (before < Math.max(DATA_VERSION, Number(C.VERSION) || 0)) save(v);
           return v;
         }
-      }
-    } catch (e) { /* 손상된 값은 기본값으로 */ }
+      } catch (e) { /* 손상된 값은 기본값으로 */ }
+    }
     var def = C.makeDefaultState();
     save(def);
     return def;
