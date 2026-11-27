@@ -434,8 +434,14 @@
     try {
       var raw = localStorage.getItem(KEY);
       if (raw) {
-        var v = C.validateState(JSON.parse(raw));
-        if (v) return v;
+        var stored = JSON.parse(raw);
+        var before = Number(stored && stored.v) || 0;
+        var v = C.validateState(C.migrate(stored));
+        if (v) {
+          /* 저장본이 예전 버전이면 한 번만 보정해 다시 저장 (v2: 호텔 시드 현금) */
+          if (before < C.VERSION) save(v);
+          return v;
+        }
       }
     } catch (e) { /* 손상된 값은 기본값으로 */ }
     var def = C.makeDefaultState();

@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var VERSION = 1;
+  var VERSION = 2; /* v2: seed-hotel 결제수단을 현금으로 보정(1회성 마이그레이션) */
   var STORAGE_KEY = 'yato.trip.v1';
   var DUTY_LIMIT_USD = 800;
   var TAX_RATE = 0.14; /* 초과분 자진신고 예상세금 참고치(14%) */
@@ -406,7 +406,7 @@
         },
         {
           id: 'seed-hotel', title: '난바 오리엔탈 호텔 2박', amount: 275049, currency: 'KRW',
-          method: 'card', category: '숙박', date: '2026-11-26', phase: 'pre', dutyFree: false, createdAt: created
+          method: 'cash', category: '숙박', date: '2026-11-26', phase: 'pre', dutyFree: false, createdAt: created
         }
       ]
     };
@@ -435,6 +435,42 @@
       dutyFree: dutyFree,
       createdAt: it.createdAt ? String(it.createdAt) : new Date().toISOString()
     };
+  }
+
+  /* ───────────────────────── 저장 데이터 마이그레이션 ─────────────────────────
+     v1 → v2: 기본 시드 'seed-hotel'(난바 오리엔탈 호텔 2박, 275,049원)이 '카드'로 저장된 경우
+     '현금'(네이버페이 머니 결제)으로 1회 보정한다. v < 2 인 저장분에만 적용하므로
+     이후 사용자가 직접 고친 값은 다시 건드리지 않는다. 원본 객체는 수정하지 않는다. */
+  var SEED_HOTEL_ID = 'seed-hotel';
+  var SEED_HOTEL_AMOUNT = 275049;
+
+  function copyObj(o) {
+    var c = {};
+    for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k];
+    return c;
+  }
+
+  function migrate(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
+    var from = Number(obj.v);
+    if (!isFinite(from)) from = 0;
+    if (from >= VERSION) return obj;
+    var out = copyObj(obj);
+    out.v = VERSION;
+    if (Array.isArray(obj.items)) {
+      out.items = obj.items.map(function (it) {
+        if (it && typeof it === 'object' &&
+            it.id === SEED_HOTEL_ID &&
+            Number(it.amount) === SEED_HOTEL_AMOUNT &&
+            it.method === 'card') {
+          var fix = copyObj(it);
+          fix.method = 'cash';
+          return fix;
+        }
+        return it;
+      });
+    }
+    return out;
   }
 
   function validateState(obj) {
@@ -598,6 +634,7 @@
 
     makeDefaultState: makeDefaultState,
     normalizeItem: normalizeItem,
+    migrate: migrate,
     validateState: validateState,
     newId: newId,
     computeSummary: computeSummary,

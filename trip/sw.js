@@ -1,7 +1,7 @@
 /* 야토 트립 — 오프라인 실행용 서비스 워커
-   · 화면(HTML) 요청은 network-first: 온라인일 때 항상 최신 화면을 먼저 받아옵니다.
-   · 아이콘·매니페스트·core.js 등 정적 파일은 cache-first + 백그라운드 갱신. */
-const CACHE = 'yato-trip-v1';
+   · 화면(HTML)·core.js 요청은 network-first: 온라인일 때 항상 최신본을 먼저 받아옵니다.
+   · 아이콘·매니페스트·기타 정적 파일은 cache-first + 백그라운드 갱신. */
+const CACHE = 'yato-trip-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -50,6 +50,11 @@ function offlineFallback(req, cache) {
   });
 }
 
+/* 앱 로직(core.js)도 최신본 우선 — 고친 로직이 다음 실행에 바로 적용된다 */
+function isAppScript(req) {
+  try { return /\/core\.js$/.test(new URL(req.url).pathname); } catch (err) { return false; }
+}
+
 /* 최신 화면 우선: 네트워크 → 실패하면 캐시 */
 async function networkFirst(req) {
   const cache = await caches.open(CACHE);
@@ -93,5 +98,5 @@ self.addEventListener('fetch', function (e) {
   try { same = new URL(req.url).origin === self.location.origin; } catch (err) { return; }
   if (!same) return;
 
-  e.respondWith(isHTMLRequest(req) ? networkFirst(req) : cacheFirst(req));
+  e.respondWith(isHTMLRequest(req) || isAppScript(req) ? networkFirst(req) : cacheFirst(req));
 });
