@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var VERSION = 2; /* v2: seed-hotel 결제수단을 현금으로 보정(1회성 마이그레이션) */
+  var VERSION = 3; /* v2: seed-hotel 현금 보정, v3: 신세계면세점 구찌 선글라스 2종(삼카 10% 실부담) 시드 추가 */
   var STORAGE_KEY = 'yato.trip.v1';
   var DUTY_LIMIT_USD = 800;
   var TAX_RATE = 0.14; /* 초과분 자진신고 예상세금 참고치(14%) */
@@ -407,6 +407,10 @@
         {
           id: 'seed-hotel', title: '난바 오리엔탈 호텔 2박', amount: 275049, currency: 'KRW',
           method: 'cash', category: '숙박', date: '2026-11-26', phase: 'pre', dutyFree: false, createdAt: created
+        },
+        {
+          id: 'seed-sunglasses', title: '구찌 선글라스 2종 (신세계면세점·삼카10%)', amount: 504518, currency: 'KRW',
+          method: 'card', category: '쇼핑', date: '2026-11-29', phase: 'pre', dutyFree: true, createdAt: created
         }
       ]
     };
@@ -443,6 +447,7 @@
      이후 사용자가 직접 고친 값은 다시 건드리지 않는다. 원본 객체는 수정하지 않는다. */
   var SEED_HOTEL_ID = 'seed-hotel';
   var SEED_HOTEL_AMOUNT = 275049;
+  var SEED_SUNGLASSES_ID = 'seed-sunglasses';
 
   function copyObj(o) {
     var c = {};
@@ -458,8 +463,8 @@
     var out = copyObj(obj);
     out.v = VERSION;
     if (Array.isArray(obj.items)) {
-      out.items = obj.items.map(function (it) {
-        if (it && typeof it === 'object' &&
+      var items = obj.items.map(function (it) {
+        if (from < 2 && it && typeof it === 'object' &&
             it.id === SEED_HOTEL_ID &&
             Number(it.amount) === SEED_HOTEL_AMOUNT &&
             it.method === 'card') {
@@ -469,6 +474,21 @@
         }
         return it;
       });
+      if (from < 3 && !items.some(function (it) { return it && it.id === SEED_SUNGLASSES_ID; })) {
+        items.push({
+          id: SEED_SUNGLASSES_ID,
+          title: '구찌 선글라스 2종 (신세계면세점·삼카10%)',
+          amount: 504518,
+          currency: 'KRW',
+          method: 'card',
+          category: '쇼핑',
+          date: '2026-11-29',
+          phase: 'pre',
+          dutyFree: true,
+          createdAt: new Date().toISOString()
+        });
+      }
+      out.items = items;
     }
     return out;
   }

@@ -1,7 +1,7 @@
 /* 야토 트립 — 오프라인 실행용 서비스 워커
    · 화면(HTML)·core.js 요청은 network-first: 온라인일 때 항상 최신본을 먼저 받아옵니다.
    · 아이콘·매니페스트·기타 정적 파일은 cache-first + 백그라운드 갱신. */
-const CACHE = 'yato-trip-v2';
+const CACHE = 'yato-trip-v3';
 const ASSETS = [
   './',
   './index.html',
